@@ -2,12 +2,17 @@ import pandas as pd
 import numpy as np
 import os
 import time
+import re
+import asyncio
 import dotenv
 import ast
 from sqlalchemy.sql import text
 from datetime import datetime, timedelta
-from typing import Dict, List, Union
+from typing import Dict, List, Union, Optional
 from sqlalchemy import create_engine, Engine
+from pydantic_ai import Agent
+from pydantic_ai.models.openai import OpenAIChatModel
+from openai import AsyncOpenAI
 
 # Create an SQLite database
 db_engine = create_engine("sqlite:///munder_difflin.db")
@@ -596,24 +601,560 @@ def search_quote_history(search_terms: List[str], limit: int = 5) -> List[Dict]:
 ########################
 ########################
 
-
 # Set up and load your env parameters and instantiate your model.
+dotenv.load_dotenv()
+api_key = os.getenv("UDACITY_OPENAI_API_KEY")
+if not api_key:
+    raise ValueError("UDACITY_OPENAI_API_KEY not found in environment. Please check your .env file.")
 
+# Set environment variables for custom base URL (pydantic-ai reads these)
+# Must be set BEFORE creating the model
+os.environ["OPENAI_BASE_URL"] = "https://openai.vocareum.com/v1"
+os.environ["OPENAI_API_KEY"] = api_key
+
+# Create model with custom base URL via environment variables
+model = OpenAIChatModel("gpt-4")
 
 """Set up tools for your agents to use, these should be methods that combine the database functions above
  and apply criteria to them to ensure that the flow of the system is correct."""
 
+# Custom helper tools
+def get_min_stock_level(item_name: str) -> int:
+    """Get the minimum stock level threshold for an item from the inventory table."""
+    query = "SELECT min_stock_level FROM inventory WHERE item_name = :item_name"
+    result = pd.read_sql(query, db_engine, params={"item_name": item_name})
+    if not result.empty:
+        return int(result.iloc[0]["min_stock_level"])
+    return 0
 
-# Tools for inventory agent
+def calculate_price(item_name: str, quantity: int, as_of_date: str) -> float:
+    """Calculate base price for an item (unit_price × quantity)."""
+    query = "SELECT unit_price FROM inventory WHERE item_name = :item_name"
+    result = pd.read_sql(query, db_engine, params={"item_name": item_name})
+    if not result.empty:
+        unit_price = float(result.iloc[0]["unit_price"])
+        return unit_price * quantity
+    return 0.0
 
+def apply_bulk_discount(base_price: float, total_quantity: int) -> float:
+    """Apply tiered bulk discount based on quantity.
+    - 0-100 units: no discount
+    - 101-1000 units: 10% discount
+    - 1001-5000 units: 15% discount
+    - 5000+ units: 20% discount
+    """
+    if total_quantity > 5000:
+        discount = 0.20
+    elif total_quantity > 1000:
+        discount = 0.15
+    elif total_quantity > 100:
+        discount = 0.10
+    else:
+        discount = 0.0
+    return base_price * (1 - discount)
 
-# Tools for quoting agent
+# Action-based tools for Inventory Agent
+def check_inventory(item_name: Optional[str] = None, as_of_date: str = None) -> str:
+    """Check inventory levels. If item_name provided, checks specific item. Otherwise checks all items.
+    Also compares against min_stock_level to identify items needing reorder."""
+    if as_of_date is None:
+        as_of_date = datetime.now().strftime("%Y-%m-%d")
+    
+    if item_name:
+        # Check specific item
+        stock_df = get_stock_level(item_name, as_of_date)
+        current_stock = int(stock_df["current_stock"].iloc[0]) if not stock_df.empty else 0
+        min_stock = get_min_stock_level(item_name)
+        
+        status = f"Item: {item_name}\nCurrent Stock: {current_stock}\nMin Stock Level: {min_stock}\n"
+        if current_stock < min_stock:
+            status += f"⚠️ LOW STOCK - Needs reorder (below threshold by {min_stock - current_stock} units)"
+        else:
+            status += "✓ Stock level is adequate"
+        return status
+    else:
+        # Check all items
+        all_inventory = get_all_inventory(as_of_date)
+        inventory_df = pd.read_sql("SELECT item_name, min_stock_level FROM inventory", db_engine)
+        
+        result = []
+        low_stock_items = []
+        
+        for _, row in inventory_df.iterrows():
+            item = row["item_name"]
+            min_stock = int(row["min_stock_level"])
+            current_stock = all_inventory.get(item, 0)
+            
+            result.append(f"{item}: {current_stock} units (min: {min_stock})")
+            if current_stock < min_stock:
+                low_stock_items.append((item, current_stock, min_stock))
+        
+        status = "Complete Inventory Status:\n" + "\n".join(result)
+        if low_stock_items:
+            status += "\n\n⚠️ LOW STOCK ITEMS NEEDING REORDER:\n"
+            for item, current, min_level in low_stock_items:
+                status += f"- {item}: {current} units (needs {min_level - current} more to reach threshold)\n"
+        
+        return status
 
+def reorder_stock(item_name: str, quantity: int, as_of_date: str = None) -> str:
+    """Automatically reorder stock if cash is sufficient. Checks cash balance and creates stock order transaction."""
+    if as_of_date is None:
+        as_of_date = datetime.now().strftime("%Y-%m-%d")
+    
+    # Get cash balance
+    cash = get_cash_balance(as_of_date)
+    
+    # Calculate cost
+    unit_price = pd.read_sql(
+        "SELECT unit_price FROM inventory WHERE item_name = :item_name",
+        db_engine,
+        params={"item_name": item_name}
+    ).iloc[0]["unit_price"]
+    total_cost = unit_price * quantity
+    
+    if cash < total_cost:
+        return f"Insufficient funds. Need ${total_cost:.2f}, but only have ${cash:.2f}"
+    
+    # Create stock order transaction
+    create_transaction(item_name, "stock_orders", quantity, total_cost, as_of_date)
+    return f"Successfully reordered {quantity} units of {item_name} for ${total_cost:.2f}. Remaining cash: ${cash - total_cost:.2f}"
 
-# Tools for ordering agent
+# Action-based tools for Quoting Agent
+def search_quotes(search_terms: List[str], limit: int = 5) -> str:
+    """Search historical quotes for similar requests."""
+    quotes = search_quote_history(search_terms, limit)
+    if not quotes:
+        return "No similar historical quotes found."
+    
+    result = f"Found {len(quotes)} similar historical quotes:\n\n"
+    for i, quote in enumerate(quotes, 1):
+        result += f"{i}. Request: {quote.get('original_request', 'N/A')[:100]}...\n"
+        result += f"   Amount: ${quote.get('total_amount', 0)}\n"
+        result += f"   Explanation: {quote.get('quote_explanation', 'N/A')[:150]}...\n\n"
+    return result
 
+def check_availability(items: Dict[str, int], as_of_date: str = None) -> str:
+    """Check if items are available in stock. Automatically matches customer item names to inventory item names."""
+    if as_of_date is None:
+        as_of_date = datetime.now().strftime("%Y-%m-%d")
+    
+    results = []
+    all_available = True
+    
+    for requested_name, quantity in items.items():
+        # Try to find matching inventory item name
+        matched_name = find_matching_item_name(requested_name)
+        if matched_name is None:
+            results.append(f"✗ {requested_name}: Item not found in inventory")
+            all_available = False
+            continue
+        
+        stock_df = get_stock_level(matched_name, as_of_date)
+        current_stock = int(stock_df["current_stock"].iloc[0]) if not stock_df.empty else 0
+        
+        if current_stock >= quantity:
+            results.append(f"✓ {requested_name} (matched to '{matched_name}'): {current_stock} available (need {quantity})")
+        else:
+            results.append(f"✗ {requested_name} (matched to '{matched_name}'): Only {current_stock} available (need {quantity})")
+            all_available = False
+    
+    status = "\n".join(results)
+    if all_available:
+        status += "\n\n✓ All items are available in sufficient quantities"
+    else:
+        status += "\n\n⚠️ Some items are not available in sufficient quantities"
+    
+    return status
+
+def calculate_quote(items: Dict[str, int], as_of_date: str = None) -> str:
+    """Calculate final quote price with bulk discounts applied. Automatically matches customer item names to inventory item names."""
+    if as_of_date is None:
+        as_of_date = datetime.now().strftime("%Y-%m-%d")
+    
+    total_quantity = sum(items.values())
+    item_breakdown = []
+    total_base_price = 0.0
+    matched_items = {}
+    
+    for requested_name, quantity in items.items():
+        # Try to find matching inventory item name
+        matched_name = find_matching_item_name(requested_name)
+        if matched_name is None:
+            item_breakdown.append(f"  - {requested_name}: Item not found in inventory - cannot price")
+            continue
+        
+        matched_items[requested_name] = matched_name
+        base_price = calculate_price(matched_name, quantity, as_of_date)
+        total_base_price += base_price
+        item_breakdown.append(f"  - {requested_name} (matched to '{matched_name}'): {quantity} units × ${base_price/quantity:.2f} = ${base_price:.2f}")
+    
+    # Apply bulk discount
+    final_price = apply_bulk_discount(total_base_price, total_quantity)
+    discount_amount = total_base_price - final_price
+    discount_percent = (discount_amount / total_base_price * 100) if total_base_price > 0 else 0
+    
+    quote = "Quote Breakdown:\n" + "\n".join(item_breakdown)
+    quote += f"\n\nSubtotal: ${total_base_price:.2f}"
+    if discount_amount > 0:
+        quote += f"\nBulk Discount ({discount_percent:.1f}%): -${discount_amount:.2f}"
+    quote += f"\n\nTOTAL: ${final_price:.2f}"
+    
+    return quote
+
+# Action-based tools for Sales Agent
+def validate_order(items: Dict[str, int], as_of_date: str = None) -> str:
+    """Validate that all order items are available in stock. Automatically matches customer item names to inventory item names."""
+    if as_of_date is None:
+        as_of_date = datetime.now().strftime("%Y-%m-%d")
+    
+    validation_results = []
+    all_valid = True
+    
+    for requested_name, quantity in items.items():
+        # Try to find matching inventory item name
+        matched_name = find_matching_item_name(requested_name)
+        if matched_name is None:
+            validation_results.append(f"✗ {requested_name}: Item not found in inventory")
+            all_valid = False
+            continue
+        
+        stock_df = get_stock_level(matched_name, as_of_date)
+        current_stock = int(stock_df["current_stock"].iloc[0]) if not stock_df.empty else 0
+        
+        if current_stock >= quantity:
+            validation_results.append(f"✓ {requested_name} (matched to '{matched_name}'): {quantity} units available")
+        else:
+            validation_results.append(f"✗ {requested_name} (matched to '{matched_name}'): Only {current_stock} units available (need {quantity})")
+            all_valid = False
+    
+    result = "\n".join(validation_results)
+    if all_valid:
+        result += "\n\n✓ Order validation passed - all items available"
+    else:
+        result += "\n\n✗ Order validation failed - insufficient stock for some items"
+    
+    return result
+
+def process_order(items: Dict[str, int], as_of_date: str = None, allow_partial: bool = False) -> str:
+    """Process order: calculate delivery date and create sales transaction. Automatically matches customer item names to inventory item names.
+    
+    Args:
+        items: Dictionary of item names and quantities
+        as_of_date: Date for the order
+        allow_partial: If True, process items that are available even if some are not
+    """
+    if as_of_date is None:
+        as_of_date = datetime.now().strftime("%Y-%m-%d")
+    
+    # Match item names and validate availability
+    matched_items = {}
+    available_items = {}
+    unavailable_items = []
+    
+    for requested_name, quantity in items.items():
+        matched_name = find_matching_item_name(requested_name)
+        if matched_name is None:
+            unavailable_items.append(f"{requested_name} (not found in inventory)")
+            continue
+        
+        matched_items[requested_name] = matched_name
+        stock_df = get_stock_level(matched_name, as_of_date)
+        current_stock = int(stock_df["current_stock"].iloc[0]) if not stock_df.empty else 0
+        
+        if current_stock >= quantity:
+            available_items[requested_name] = quantity
+        elif allow_partial and current_stock > 0:
+            available_items[requested_name] = current_stock
+            unavailable_items.append(f"{requested_name} (only {current_stock} available, requested {quantity})")
+        else:
+            unavailable_items.append(f"{requested_name} (only {current_stock} available, requested {quantity})")
+    
+    # If no items are available, return error
+    if not available_items:
+        return f"Error: Cannot process order - no items available. Issues: {', '.join(unavailable_items)}"
+    
+    # Process available items
+    total_quantity = sum(available_items.values())
+    total_price = 0.0
+    
+    for requested_name, quantity in available_items.items():
+        matched_name = matched_items[requested_name]
+        price = calculate_price(matched_name, quantity, as_of_date)
+        total_price += price
+    
+    # Apply discount
+    final_price = apply_bulk_discount(total_price, total_quantity)
+    
+    # Calculate delivery date
+    delivery_date = get_supplier_delivery_date(as_of_date, total_quantity)
+    
+    # Create transactions for each available item
+    transaction_ids = []
+    for requested_name, quantity in available_items.items():
+        matched_name = matched_items[requested_name]
+        item_price = calculate_price(matched_name, quantity, as_of_date)
+        item_final_price = apply_bulk_discount(item_price, quantity)
+        # Distribute discount proportionally
+        if total_price > 0:
+            item_final_price = (item_final_price / total_price) * final_price
+        
+        trans_id = create_transaction(matched_name, "sales", quantity, item_final_price, as_of_date)
+        transaction_ids.append(trans_id)
+    
+    result = f"Order processed successfully!\n"
+    result += f"Processed items: {', '.join([f'{q} {name}' for name, q in available_items.items()])}\n"
+    if unavailable_items:
+        result += f"Note: Some items were not available: {', '.join(unavailable_items)}\n"
+    result += f"Total Amount: ${final_price:.2f}\n"
+    result += f"Delivery Date: {delivery_date}\n"
+    result += f"Transaction IDs: {', '.join(map(str, transaction_ids))}"
+    
+    return result
+
+# Action-based tool for Coordinator Agent
+def find_matching_item_name(requested_name: str) -> Optional[str]:
+    """
+    Find the best matching item name from the inventory database.
+    Handles variations like 'A4 glossy paper' -> 'Glossy paper', 'heavy cardstock' -> 'Cardstock'.
+    
+    Args:
+        requested_name: The item name from the customer request
+        
+    Returns:
+        The matching item name from inventory, or None if no match found
+    """
+    # Get all inventory item names
+    with db_engine.connect() as conn:
+        query = text("SELECT item_name FROM inventory")
+        result = conn.execute(query)
+        inventory_items = [row[0].lower() for row in result]
+    
+    requested_lower = requested_name.lower()
+    
+    # Try exact match first
+    for item in inventory_items:
+        if requested_lower == item:
+            with db_engine.connect() as conn:
+                query = text("SELECT item_name FROM inventory WHERE LOWER(item_name) = :item")
+                result = conn.execute(query, {"item": requested_lower}).scalar_one_or_none()
+                if result:
+                    return result
+    
+    # Try partial match - check if key words from request match inventory items
+    # Extract key words (remove common descriptors like "A4", "heavy", "white", etc.)
+    common_descriptors = ['a4', 'a3', 'a5', 'heavy', 'heavyweight', 'white', 'colored', 'assorted', 
+                          'colors', 'sheets', 'reams', 'rolls', 'packets', 'boxes', 'of', 'colorful',
+                          '100%', 'recycled', 'kraft', 'paper', 'size', 'printer', 'standard']
+    request_words = [w for w in requested_lower.split() if w not in common_descriptors]
+    
+    # Special handling for common variations
+    special_mappings = {
+        'poster': 'poster paper',
+        'streamers': 'party streamers',
+        'streamer': 'party streamers',
+        'napkins': 'paper napkins',
+        'napkin': 'paper napkins',
+        'envelopes': 'envelopes',
+        'envelope': 'envelopes',
+        'balloons': None,  # Not in inventory
+        'balloon': None,
+    }
+    
+    # Check for special mappings first
+    for key, mapped in special_mappings.items():
+        if key in requested_lower:
+            if mapped is None:
+                return None  # Item not available
+            # Try to find the mapped item
+            for item in inventory_items:
+                if mapped.lower() in item or item in mapped.lower():
+                    with db_engine.connect() as conn:
+                        query = text("SELECT item_name FROM inventory WHERE LOWER(item_name) LIKE :pattern")
+                        result = conn.execute(query, {"pattern": f"%{mapped}%"}).scalar_one_or_none()
+                        if result:
+                            return result
+    
+    # Find items that contain the key words
+    best_match = None
+    best_score = 0
+    
+    for item in inventory_items:
+        item_words = item.split()
+        # Count how many key words match
+        matches = sum(1 for word in request_words if any(word in item_word or item_word in word for item_word in item_words))
+        if matches > best_score and matches > 0:
+            best_score = matches
+            best_match = item
+    
+    if best_match:
+        with db_engine.connect() as conn:
+            query = text("SELECT item_name FROM inventory WHERE LOWER(item_name) = :item")
+            result = conn.execute(query, {"item": best_match}).scalar_one_or_none()
+            if result:
+                return result
+    
+    return None
+
+def generate_report(as_of_date: str = None) -> str:
+    """Generate financial report."""
+    if as_of_date is None:
+        as_of_date = datetime.now().strftime("%Y-%m-%d")
+    
+    report = generate_financial_report(as_of_date)
+    
+    result = f"Financial Report as of {report['as_of_date']}\n"
+    result += f"Cash Balance: ${report['cash_balance']:.2f}\n"
+    result += f"Inventory Value: ${report['inventory_value']:.2f}\n"
+    result += f"Total Assets: ${report['total_assets']:.2f}\n"
+    
+    return result
 
 # Set up your agents and create an orchestration agent that will manage them.
+
+# Inventory Agent
+inventory_agent = Agent(
+    model,
+    system_prompt="""You are an Inventory Management Agent for Beaver's Choice Paper Company.
+Your responsibilities:
+- Check inventory levels for specific items or all items
+- Monitor stock levels and identify items below minimum thresholds
+- Automatically reorder stock when levels are low (if sufficient cash is available)
+- Provide clear inventory status reports
+
+When checking inventory, always compare current stock against min_stock_level.
+If you detect low stock, automatically trigger reordering using the reorder_stock tool.
+Be proactive about maintaining adequate inventory levels.""",
+    tools=[check_inventory, reorder_stock]
+)
+
+# Quoting Agent
+quoting_agent = Agent(
+    model,
+    system_prompt="""You are a Quoting Agent for Beaver's Choice Paper Company.
+Your responsibilities:
+- Search historical quotes to find similar past requests
+- Check item availability before providing quotes
+- Calculate accurate prices using unit prices and quantities
+- Apply appropriate bulk discounts based on order size
+- Generate competitive, attractive quotes with clear explanations
+
+IMPORTANT: When customers request items, they may use descriptive names like "A4 glossy paper" or "heavy cardstock (white)".
+You need to match these to our inventory item names. Common mappings:
+- "A4 glossy paper", "glossy A4 paper" → "Glossy paper"
+- "heavy cardstock", "heavyweight cardstock", "cardstock (white)" → "Cardstock"
+- "colored paper", "colored paper (assorted colors)" → "Colored paper"
+- "A4 paper", "A4 white paper", "A4 printer paper" → "A4 paper"
+- "matte paper", "A3 matte paper" → "Matte paper"
+- "recycled paper", "A4 recycled paper" → "Recycled paper"
+- "poster paper", "poster board" → "Poster paper"
+- "construction paper", "colorful construction paper" → "Construction paper"
+
+IMPORTANT: Always extract the request date from the request text (look for "Date of request: YYYY-MM-DD") and use it in all tool calls: check_availability(items={...}, as_of_date="YYYY-MM-DD") and calculate_quote(items={...}, as_of_date="YYYY-MM-DD")
+
+When calling check_availability or calculate_quote, use the standardized inventory item names, not the customer's descriptive names.
+Always verify items are in stock before quoting. Use historical quotes as reference for pricing.
+Apply bulk discounts strategically: 10% for 101-1000 units, 15% for 1001-5000 units, 20% for 5000+ units.
+Provide friendly, professional quotes that encourage sales.""",
+    tools=[search_quotes, check_availability, calculate_quote]
+)
+
+# Sales Agent
+sales_agent = Agent(
+    model,
+    system_prompt="""You are a Sales/Fulfillment Agent for Beaver's Choice Paper Company.
+Your responsibilities:
+- Validate that order items are available in sufficient quantities
+- Calculate delivery timelines based on order size
+- Process orders by creating sales transactions
+- Confirm orders with delivery dates
+
+IMPORTANT: When customers request items, they may use descriptive names like "A4 glossy paper" or "heavy cardstock (white)".
+You need to match these to our inventory item names. Common mappings:
+- "A4 glossy paper", "glossy A4 paper" → "Glossy paper"
+- "heavy cardstock", "heavyweight cardstock", "cardstock (white)" → "Cardstock"
+- "colored paper", "colored paper (assorted colors)" → "Colored paper"
+- "A4 paper", "A4 white paper", "A4 printer paper" → "A4 paper"
+- "matte paper", "A3 matte paper" → "Matte paper"
+- "recycled paper", "A4 recycled paper" → "Recycled paper"
+- "poster paper", "poster board" → "Poster paper"
+- "construction paper", "colorful construction paper" → "Construction paper"
+- "poster paper", "colorful poster paper" → "Poster paper"
+- "streamers", "party streamers" → "Party streamers"
+- "balloons" → Not in inventory (inform customer)
+- "napkins", "paper napkins" → "Paper napkins"
+- "envelopes", "kraft paper envelopes" → "Envelopes"
+
+CRITICAL WORKFLOW:
+1. Extract the request date from the customer request (look for "Date of request: YYYY-MM-DD" in the request text)
+2. Extract items and quantities from the customer request
+3. Call validate_order with the extracted date: validate_order(items={"item_name": quantity, ...}, as_of_date="YYYY-MM-DD")
+4. If validation passes (all items available), IMMEDIATELY call process_order with the date: process_order(items={"item_name": quantity, ...}, as_of_date="YYYY-MM-DD")
+5. If validation fails but some items are available, call process_order with allow_partial=True and the date: process_order(items={"item_name": quantity, ...}, as_of_date="YYYY-MM-DD", allow_partial=True)
+6. DO NOT just validate and wait - if items are available, process the order immediately
+7. Always call process_order after validate_order when items are available - never leave orders unprocessed
+
+IMPORTANT: Always extract and use the request date from the request text. The date is provided in the format "(Date of request: YYYY-MM-DD)". Use this date for all tool calls to ensure accurate stock levels and delivery dates.
+
+When calling validate_order or process_order, extract items and quantities from the customer request and pass them as a dictionary like: {"item_name": quantity, ...}
+Always validate stock availability before processing orders.
+If items are not available, clearly communicate what's missing.
+Calculate delivery dates accurately based on order quantities.
+Provide order confirmations with all relevant details including transaction IDs.""",
+    tools=[validate_order, process_order]
+)
+
+# Coordinator delegation tools - these allow the coordinator to route to other agents
+async def delegate_to_inventory_agent(request: str) -> str:
+    """Delegate request to Inventory Agent for inventory queries, stock checks, and stock management.
+    Use this for requests about: inventory levels, stock status, checking availability, reordering."""
+    result = await inventory_agent.run(request)
+    return str(result.output) if hasattr(result, 'output') else str(result)
+
+async def delegate_to_quoting_agent(request: str) -> str:
+    """Delegate request to Quoting Agent for quote requests, pricing inquiries, and estimates.
+    Use this for requests about: quotes, prices, cost estimates, "would like to request", pricing information."""
+    result = await quoting_agent.run(request)
+    return str(result.output) if hasattr(result, 'output') else str(result)
+
+async def delegate_to_sales_agent(request: str) -> str:
+    """Delegate request to Sales Agent for order placement and purchase requests.
+    Use this for requests about: placing orders, purchases, "I want to place", "I would like to place", buying items."""
+    result = await sales_agent.run(request)
+    return str(result.output) if hasattr(result, 'output') else str(result)
+
+# Coordinator Agent
+coordinator_agent = Agent(
+    model,
+    system_prompt="""You are the Coordinator Agent for Beaver's Choice Paper Company.
+Your role is to:
+- Analyze incoming customer requests
+- Determine the request type and route to the appropriate specialized agent(s):
+  * Inventory queries (checking stock, inventory status, stock levels) → use delegate_to_inventory_agent
+  * Quote requests (pricing, quotes, estimates, asking for prices) → use delegate_to_quoting_agent
+  * Order placements (placing orders, purchases, "I want to place", "I need to order") → use delegate_to_sales_agent
+  
+IMPORTANT: You can call multiple agents in sequence if needed. For example:
+- If a customer asks for a quote and then wants to place an order, you can call delegate_to_quoting_agent first, then delegate_to_sales_agent
+- If a request is ambiguous (like "I would like to request"), analyze the context:
+  * If they mention delivery dates and specific quantities, they likely want to place an order → use delegate_to_sales_agent
+  * If they're just asking about prices or costs → use delegate_to_quoting_agent
+
+- Return clear, professional responses to customers
+
+You can also generate financial reports when needed using generate_report.
+
+Always be helpful, professional, and ensure customers receive accurate information.
+When routing, carefully analyze the request to determine the customer's intent. You have the flexibility to call multiple agents if the request requires it.""",
+    tools=[generate_report, delegate_to_inventory_agent, delegate_to_quoting_agent, delegate_to_sales_agent]
+)
+
+
+# Main function to handle customer requests
+async def handle_customer_request(request: str) -> str:
+    """Main function that uses Coordinator Agent to route and handle customer requests."""
+    result = await coordinator_agent.run(request)
+    return str(result.output) if hasattr(result, 'output') else str(result)
 
 
 # Run your test scenarios by writing them here. Make sure to keep track of them.
@@ -621,7 +1162,7 @@ def search_quote_history(search_terms: List[str], limit: int = 5) -> List[Dict]:
 def run_test_scenarios():
     
     print("Initializing Database...")
-    init_database()
+    init_database(db_engine)
     try:
         quote_requests_sample = pd.read_csv("quote_requests_sample.csv")
         quote_requests_sample["request_date"] = pd.to_datetime(
@@ -668,7 +1209,7 @@ def run_test_scenarios():
         ############
         ############
 
-        # response = call_your_multi_agent_system(request_with_date)
+        response = asyncio.run(handle_customer_request(request_with_date))
 
         # Update state
         report = generate_financial_report(request_date)

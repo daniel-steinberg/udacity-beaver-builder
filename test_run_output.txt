@@ -1,0 +1,319 @@
+Initializing Database...
+
+=== Request 1 ===
+Context: office manager organizing ceremony
+Request Date: 2025-04-01
+Cash Balance: $45059.70
+Inventory Value: $4940.30
+FUNC (get_supplier_delivery_date): Calculating for qty 400 from date string '2025-04-01'
+Response: Dear customer,
+
+Great news! Your order has been successfully processed. Here's a summary of your order:
+
+- 200 sheets of A4 glossy paper
+- 100 sheets of heavy cardstock (white)
+- 100 sheets of colored paper (assorted colors)
+
+Your order will cost a total of $58.50. 
+
+We've scheduled your order for delivery on April 5, 2025, comfortably ahead of your requested delivery date of April 15, 2025. 
+
+For your records, your transaction IDs are 20, 21, and 22.
+
+Thank you for choosing Beaver's Choice Paper Company for your paper supply needs. We appreciate your business!
+Updated Cash: $45114.60
+Updated Inventory: $4875.30
+
+=== Request 2 ===
+Context: hotel manager organizing parade
+Request Date: 2025-04-03
+Cash Balance: $45114.60
+Inventory Value: $4875.30
+Response: Thank you for your order request. I regret to inform you that we do not carry party streamers and balloons. However, we do have 500 units of Large poster paper (24x36 inches) available. Would you like to place an order for these or modify your request?
+Updated Cash: $45114.60
+Updated Inventory: $4875.30
+
+=== Request 3 ===
+Context: school board resouorce manager organizing conference
+Request Date: 2025-04-04
+Cash Balance: $45114.60
+Inventory Value: $4875.30
+Response: I apologize for the inconvenience. Currently, we have limited stock available. Here is the breakdown of the inventory status:
+
+- 272 units of A4 paper available. Requested by you: 10,000.
+- A3 paper and printer paper are not present in our inventory.
+
+Could you review your order and let us know if we can assist you with an alternative?
+Updated Cash: $45114.60
+Updated Inventory: $4875.30
+
+=== Request 4 ===
+Context: non-profit director organizing reception
+Request Date: 2025-04-05
+Cash Balance: $45114.60
+Inventory Value: $4875.30
+FUNC (get_supplier_delivery_date): Calculating for qty 745 from date string '2026-02-06'
+Response: I appreciate your patience. I was able to process your order, but unfortunately, we're currently experiencing limited stock availability. We managed to process an order for 495 sheets of the high-quality, recycled cardstock you requested and all 250 sheets of A4 size printer paper. 
+
+Here are the details of the processed order:
+- Processed Items: 495 Cardstock sheets, 250 A4 papers
+- Total Amount: $78.08
+- Delivery Date: February 10, 2026
+
+I apologize for the inconvenience, but we're unable to fulfill the delivery by your requested date of April 15, 2025.
+
+Also, please note that we currently don't have 5 sheets of the cardstock you requested. Our team is continuously seeking to restock items, so please feel free to check in with us. If there are any other questions or requests you have, don't hesitate to ask.
+Updated Cash: $45114.60
+Updated Inventory: $4875.30
+
+=== Request 5 ===
+Context: school teacher organizing party
+Request Date: 2025-04-05
+Cash Balance: $45114.60
+Inventory Value: $4875.30
+Response: Thank you for your interest in Beaver's Choice Paper Company. I regret to inform you that we currently don't have any cardstock available, and we do not carry decorative washi tape in our inventory. However, we do have 500 units of colored paper available. Would you like me to process the order for the colored paper? Please let me know how you would like to proceed.
+Updated Cash: $45114.60
+Updated Inventory: $4875.30
+
+=== Request 6 ===
+Context: school teacher organizing assembly
+Request Date: 2025-04-06
+Cash Balance: $45114.60
+Inventory Value: $4875.30
+Response: I apologize, but it appears that we are currently unable to meet the full quantity of your order due to insufficient stock. Here's the current inventory status:
+
+- We do not have construction paper.
+- We only have 22 sheets of A4 paper available out of 300 you requested.
+- We do not have any cardstock available.
+
+We can proceed with the available 22 sheets of A4 paper if you wish. Please let us know how you would like to proceed. If you have any other queries or need further assistance, feel free to ask.
+Updated Cash: $45114.60
+Updated Inventory: $4875.30
+
+=== Request 7 ===
+Context: business owner organizing exhibition
+Request Date: 2025-04-07
+Cash Balance: $45114.60
+Inventory Value: $4875.30
+FUNC (get_supplier_delivery_date): Calculating for qty 887 from date string '2025-04-07'
+Traceback (most recent call last):
+  File "/Users/daniel.steinberg/Desktop/beaver-builder/.venv/lib/python3.13/site-packages/pydantic_ai/models/openai.py", line 706, in _completions_create
+    return await self.client.chat.completions.create(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<29 lines>...
+    )
+    ^
+  File "/Users/daniel.steinberg/Desktop/beaver-builder/.venv/lib/python3.13/site-packages/openai/resources/chat/completions/completions.py", line 2678, in create
+    return await self._post(
+           ^^^^^^^^^^^^^^^^^
+    ...<49 lines>...
+    )
+    ^
+  File "/Users/daniel.steinberg/Desktop/beaver-builder/.venv/lib/python3.13/site-packages/openai/_base_client.py", line 1884, in post
+    return await self.request(cast_to, opts, stream=stream, stream_cls=stream_cls)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/daniel.steinberg/Desktop/beaver-builder/.venv/lib/python3.13/site-packages/openai/_base_client.py", line 1669, in request
+    raise self._make_status_error_from_response(err.response) from None
+openai.BadRequestError: Error code: 400 - {'error': {'code': None, 'message': 'Insufficient budget available', 'param': None, 'type': 'invalid_request_error'}}
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/Users/daniel.steinberg/Desktop/beaver-builder/project_starter.py", line 1243, in <module>
+    results = run_test_scenarios()
+  File "/Users/daniel.steinberg/Desktop/beaver-builder/project_starter.py", line 1207, in run_test_scenarios
+    response = asyncio.run(handle_customer_request(request_with_date))
+  File "/opt/homebrew/Cellar/python@3.13/3.13.7/Frameworks/Python.framework/Versions/3.13/lib/python3.13/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ~~~~~~~~~~^^^^^^
+  File "/opt/homebrew/Cellar/python@3.13/3.13.7/Frameworks/Python.framework/Versions/3.13/lib/python3.13/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "/opt/homebrew/Cellar/python@3.13/3.13.7/Frameworks/Python.framework/Versions/3.13/lib/python3.13/asyncio/base_events.py", line 725, in run_until_complete
+    return future.result()
+           ~~~~~~~~~~~~~^^
+  File "/Users/daniel.steinberg/Desktop/beaver-builder/project_starter.py", line 1151, in handle_customer_request
+    result = await coordinator_agent.run(request)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/daniel.steinberg/Desktop/beaver-builder/.venv/lib/python3.13/site-packages/pydantic_ai/agent/abstract.py", line 259, in run
+    async with self.iter(
+               ~~~~~~~~~^
+        user_prompt=user_prompt,
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<11 lines>...
+        builtin_tools=builtin_tools,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ) as agent_run:
+    ^
+  File "/opt/homebrew/Cellar/python@3.13/3.13.7/Frameworks/Python.framework/Versions/3.13/lib/python3.13/contextlib.py", line 235, in __aexit__
+    await self.gen.athrow(value)
+  File "/Users/daniel.steinberg/Desktop/beaver-builder/.venv/lib/python3.13/site-packages/pydantic_ai/agent/__init__.py", line 722, in iter
+    graph.iter(
+    ~~~~~~~~~~^
+        inputs=user_prompt_node,
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<3 lines>...
+        infer_name=False,
+        ^^^^^^^^^^^^^^^^^
+    ) as graph_run,
+    ^
+  File "/opt/homebrew/Cellar/python@3.13/3.13.7/Frameworks/Python.framework/Versions/3.13/lib/python3.13/contextlib.py", line 235, in __aexit__
+    await self.gen.athrow(value)
+  File "/Users/daniel.steinberg/Desktop/beaver-builder/.venv/lib/python3.13/site-packages/pydantic_graph/beta/graph.py", line 270, in iter
+    async with GraphRun[StateT, DepsT, OutputT](
+               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        graph=self,
+        ^^^^^^^^^^^
+    ...<3 lines>...
+        traceparent=traceparent,
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+    ) as graph_run:
+    ^
+  File "/Users/daniel.steinberg/Desktop/beaver-builder/.venv/lib/python3.13/site-packages/pydantic_graph/beta/graph.py", line 423, in __aexit__
+    await self._async_exit_stack.__aexit__(exc_type, exc_val, exc_tb)
+  File "/opt/homebrew/Cellar/python@3.13/3.13.7/Frameworks/Python.framework/Versions/3.13/lib/python3.13/contextlib.py", line 768, in __aexit__
+    raise exc
+  File "/opt/homebrew/Cellar/python@3.13/3.13.7/Frameworks/Python.framework/Versions/3.13/lib/python3.13/contextlib.py", line 749, in __aexit__
+    cb_suppress = cb(*exc_details)
+  File "/opt/homebrew/Cellar/python@3.13/3.13.7/Frameworks/Python.framework/Versions/3.13/lib/python3.13/contextlib.py", line 162, in __exit__
+    self.gen.throw(value)
+    ~~~~~~~~~~~~~~^^^^^^^
+  File "/Users/daniel.steinberg/Desktop/beaver-builder/.venv/lib/python3.13/site-packages/pydantic_graph/beta/graph.py", line 981, in _unwrap_exception_groups
+    raise exception
+  File "/Users/daniel.steinberg/Desktop/beaver-builder/.venv/lib/python3.13/site-packages/pydantic_graph/beta/graph.py", line 750, in _run_tracked_task
+    result = await self._run_task(t_)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/daniel.steinberg/Desktop/beaver-builder/.venv/lib/python3.13/site-packages/pydantic_graph/beta/graph.py", line 782, in _run_task
+    output = await node.call(step_context)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/daniel.steinberg/Desktop/beaver-builder/.venv/lib/python3.13/site-packages/pydantic_graph/beta/step.py", line 253, in _call_node
+    return await node.run(GraphRunContext(state=ctx.state, deps=ctx.deps))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/daniel.steinberg/Desktop/beaver-builder/.venv/lib/python3.13/site-packages/pydantic_ai/_agent_graph.py", line 593, in run
+    async with self.stream(ctx):
+               ~~~~~~~~~~~^^^^^
+  File "/opt/homebrew/Cellar/python@3.13/3.13.7/Frameworks/Python.framework/Versions/3.13/lib/python3.13/contextlib.py", line 221, in __aexit__
+    await anext(self.gen)
+  File "/Users/daniel.steinberg/Desktop/beaver-builder/.venv/lib/python3.13/site-packages/pydantic_ai/_agent_graph.py", line 607, in stream
+    async for _event in stream:
+        pass
+  File "/Users/daniel.steinberg/Desktop/beaver-builder/.venv/lib/python3.13/site-packages/pydantic_ai/_agent_graph.py", line 744, in _run_stream
+    async for event in self._events_iterator:
+        yield event
+  File "/Users/daniel.steinberg/Desktop/beaver-builder/.venv/lib/python3.13/site-packages/pydantic_ai/_agent_graph.py", line 705, in _run_stream
+    async for event in self._handle_tool_calls(ctx, tool_calls):
+        yield event
+  File "/Users/daniel.steinberg/Desktop/beaver-builder/.venv/lib/python3.13/site-packages/pydantic_ai/_agent_graph.py", line 760, in _handle_tool_calls
+    async for event in process_tool_calls(
+    ...<9 lines>...
+        yield event
+  File "/Users/daniel.steinberg/Desktop/beaver-builder/.venv/lib/python3.13/site-packages/pydantic_ai/_agent_graph.py", line 1011, in process_tool_calls
+    async for event in _call_tools(
+    ...<11 lines>...
+        yield event
+  File "/Users/daniel.steinberg/Desktop/beaver-builder/.venv/lib/python3.13/site-packages/pydantic_ai/_agent_graph.py", line 1161, in _call_tools
+    if event := await handle_call_or_result(coro_or_task=task, index=index):  # pyright: ignore[reportArgumentType]
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/daniel.steinberg/Desktop/beaver-builder/.venv/lib/python3.13/site-packages/pydantic_ai/_agent_graph.py", line 1112, in handle_call_or_result
+    (await coro_or_task) if inspect.isawaitable(coro_or_task) else coro_or_task.result()
+     ^^^^^^^^^^^^^^^^^^
+  File "/Users/daniel.steinberg/Desktop/beaver-builder/.venv/lib/python3.13/site-packages/pydantic_ai/_agent_graph.py", line 1204, in _call_tool
+    tool_result = await tool_manager.handle_call(tool_call)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/daniel.steinberg/Desktop/beaver-builder/.venv/lib/python3.13/site-packages/pydantic_ai/_tool_manager.py", line 153, in handle_call
+    return await self._call_function_tool(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<9 lines>...
+    )
+    ^
+  File "/Users/daniel.steinberg/Desktop/beaver-builder/.venv/lib/python3.13/site-packages/pydantic_ai/_tool_manager.py", line 290, in _call_function_tool
+    tool_result = await self._call_tool(
+                  ^^^^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/Users/daniel.steinberg/Desktop/beaver-builder/.venv/lib/python3.13/site-packages/pydantic_ai/_tool_manager.py", line 212, in _call_tool
+    return await self.toolset.call_tool(name, args_dict, ctx, tool)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/daniel.steinberg/Desktop/beaver-builder/.venv/lib/python3.13/site-packages/pydantic_ai/toolsets/combined.py", line 90, in call_tool
+    return await tool.source_toolset.call_tool(name, tool_args, ctx, tool.source_tool)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/daniel.steinberg/Desktop/beaver-builder/.venv/lib/python3.13/site-packages/pydantic_ai/toolsets/function.py", line 383, in call_tool
+    return await tool.call_func(tool_args, ctx)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/daniel.steinberg/Desktop/beaver-builder/.venv/lib/python3.13/site-packages/pydantic_ai/_function_schema.py", line 53, in call
+    return await function(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/daniel.steinberg/Desktop/beaver-builder/project_starter.py", line 1118, in delegate_to_sales_agent
+    result = await sales_agent.run(request)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/daniel.steinberg/Desktop/beaver-builder/.venv/lib/python3.13/site-packages/pydantic_ai/agent/abstract.py", line 259, in run
+    async with self.iter(
+               ~~~~~~~~~^
+        user_prompt=user_prompt,
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<11 lines>...
+        builtin_tools=builtin_tools,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ) as agent_run:
+    ^
+  File "/opt/homebrew/Cellar/python@3.13/3.13.7/Frameworks/Python.framework/Versions/3.13/lib/python3.13/contextlib.py", line 235, in __aexit__
+    await self.gen.athrow(value)
+  File "/Users/daniel.steinberg/Desktop/beaver-builder/.venv/lib/python3.13/site-packages/pydantic_ai/agent/__init__.py", line 722, in iter
+    graph.iter(
+    ~~~~~~~~~~^
+        inputs=user_prompt_node,
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<3 lines>...
+        infer_name=False,
+        ^^^^^^^^^^^^^^^^^
+    ) as graph_run,
+    ^
+  File "/opt/homebrew/Cellar/python@3.13/3.13.7/Frameworks/Python.framework/Versions/3.13/lib/python3.13/contextlib.py", line 235, in __aexit__
+    await self.gen.athrow(value)
+  File "/Users/daniel.steinberg/Desktop/beaver-builder/.venv/lib/python3.13/site-packages/pydantic_graph/beta/graph.py", line 270, in iter
+    async with GraphRun[StateT, DepsT, OutputT](
+               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        graph=self,
+        ^^^^^^^^^^^
+    ...<3 lines>...
+        traceparent=traceparent,
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+    ) as graph_run:
+    ^
+  File "/Users/daniel.steinberg/Desktop/beaver-builder/.venv/lib/python3.13/site-packages/pydantic_graph/beta/graph.py", line 423, in __aexit__
+    await self._async_exit_stack.__aexit__(exc_type, exc_val, exc_tb)
+  File "/opt/homebrew/Cellar/python@3.13/3.13.7/Frameworks/Python.framework/Versions/3.13/lib/python3.13/contextlib.py", line 768, in __aexit__
+    raise exc
+  File "/opt/homebrew/Cellar/python@3.13/3.13.7/Frameworks/Python.framework/Versions/3.13/lib/python3.13/contextlib.py", line 749, in __aexit__
+    cb_suppress = cb(*exc_details)
+  File "/opt/homebrew/Cellar/python@3.13/3.13.7/Frameworks/Python.framework/Versions/3.13/lib/python3.13/contextlib.py", line 162, in __exit__
+    self.gen.throw(value)
+    ~~~~~~~~~~~~~~^^^^^^^
+  File "/Users/daniel.steinberg/Desktop/beaver-builder/.venv/lib/python3.13/site-packages/pydantic_graph/beta/graph.py", line 981, in _unwrap_exception_groups
+    raise exception
+  File "/Users/daniel.steinberg/Desktop/beaver-builder/.venv/lib/python3.13/site-packages/pydantic_graph/beta/graph.py", line 750, in _run_tracked_task
+    result = await self._run_task(t_)
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/daniel.steinberg/Desktop/beaver-builder/.venv/lib/python3.13/site-packages/pydantic_graph/beta/graph.py", line 782, in _run_task
+    output = await node.call(step_context)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/daniel.steinberg/Desktop/beaver-builder/.venv/lib/python3.13/site-packages/pydantic_graph/beta/step.py", line 253, in _call_node
+    return await node.run(GraphRunContext(state=ctx.state, deps=ctx.deps))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/daniel.steinberg/Desktop/beaver-builder/.venv/lib/python3.13/site-packages/pydantic_ai/_agent_graph.py", line 456, in run
+    return await self._make_request(ctx)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/daniel.steinberg/Desktop/beaver-builder/.venv/lib/python3.13/site-packages/pydantic_ai/_agent_graph.py", line 501, in _make_request
+    model_response = await ctx.deps.model.request(message_history, model_settings, model_request_parameters)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/daniel.steinberg/Desktop/beaver-builder/.venv/lib/python3.13/site-packages/pydantic_ai/models/openai.py", line 619, in request
+    response = await self._completions_create(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        messages, False, cast(OpenAIChatModelSettings, model_settings or {}), model_request_parameters
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/Users/daniel.steinberg/Desktop/beaver-builder/.venv/lib/python3.13/site-packages/pydantic_ai/models/openai.py", line 741, in _completions_create
+    raise ModelHTTPError(status_code=status_code, model_name=self.model_name, body=e.body) from e
+pydantic_ai.exceptions.ModelHTTPError: status_code: 400, model_name: gpt-4, body: {'code': None, 'message': 'Insufficient budget available', 'param': None, 'type': 'invalid_request_error'}

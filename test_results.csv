@@ -1,0 +1,85 @@
+request_id,request_date,cash_balance,inventory_value,response
+1,2025-04-01,45114.6,4875.3,"Thank you for your order! Here are your order details:
+
+- 200 sheets of Glossy Paper
+- 100 sheets of Cardstock
+- 100 sheets of Colored Paper
+
+Total cost: $58.50
+
+Your order will be delivered by April 15, 2025. If you need to reschedule the delivery or if you have any other requests, please let us know.
+
+The transaction IDs for your order are 20, 21, and 22. Please refer to these numbers for any order-related inquiries. Thank you for choosing Beaver's Choice Paper Company! Should you need further assistance, feel free to ask."
+2,2025-04-03,45114.6,4875.3,"Thank you for your patience. I have validated your order and all the items are available in the quantities you requested. Your order will be processed and delivered no later than April 15, 2025. If you have any other concerns or more order placement needs, please feel free to ask. Have a great day!"
+3,2025-04-04,45114.6,4875.3,"Dear customer, 
+
+I regret to inform you that we do not have sufficient stock to fulfill your order as is. We currently have 272 units of A4 paper and 748 units of Matte paper available. Unfortunately, this falls short of your requested amounts. 
+
+Please adjust the quantity of your order, or alternatively, consider opting for a different type of paper. We're here to assist with any changes or suggestions you may need.
+
+Best regards,
+[Your Name]"
+4,2025-04-05,45114.6,4875.3,"I appreciate your patience. Currently, we have 495 sheets of the requested cardstock available, which is slightly less than your requirement. You may choose to adjust your order or proceed with available stock. As for the A4 size printer paper, we have sufficient stock to fulfill your requirement. Please confirm the next step you would like to take."
+5,2025-04-05,45114.6,4875.3,"I regret to inform you that we do not carry an inventory item that matches 'Decorative washi tape'. We can fulfill the part of your order for 500 sheets of 8.5"" x 11"" colored paper and 300 sheets of cardstock in various colors. Would you like to proceed with these items or revise your order? We are here to assist you further."
+6,2025-04-06,45114.6,4875.3,"Thank you for your order request. We currently have sufficient stock for the colorful construction paper and various colors of cardstock. However, we only have 272 units of white printer paper available, which is less than the 300 units you requested. Please advise if you would like to revise your order or proceed with the available amount of white printer paper."
+7,2025-04-07,45114.6,4875.3,"I'm sorry for the inconvenience. As our Sales Agent advised, we don't currently have enough stock of the glossy A4 paper and the matte A3 paper. You could either reduce your quantities to match our inventory or consider alternatives. We're here to help you find the best solution for your exhibition needs. Please let us know how you'd like to proceed."
+8,2025-04-07,45114.6,4875.3,"I apologize for the inconvenience. Due to current stock limitations, we are unable to fulfill your order in its entirety. Here's a breakdown of what we can currently offer:
+
+- A4 Glossy paper: 387 sheets
+- A4 Matte paper: 748 sheets
+- A5 Colored paper: 688 sheets
+- A4 Recycled paper: 748 sheets
+
+You can either adjust your order based on these available quantities or choose to wait until we replenish our stock. Please let us know which option suits your needs best, and we'll do our utmost to provide further assistance."
+9,2025-04-07,45145.2,4840.3,"I have processed your order for:
+  
+  - 200 sheets of A4 white printer paper
+  - 100 sheets of A3 glossy paper
+  - 50 packets of 100% recycled kraft paper envelopes
+
+However, due to current order volumes and shipping timelines, the earliest we can deliver your order is by April 11, 2025. The total amount is $31.50. Would you like to proceed with the new delivery date? If you have any other questions or concerns, please feel free to ask."
+13,2025-04-08,45145.2,4840.3,"I apologize for the inconvenience. Currently, we only have 72 units of A4 paper in our inventory, which is less than the quantity you requested. However, we do have the 200 sheets of cardstock you need. Could you please review and adjust your order accordingly? Thank you for your understanding."
+12,2025-04-08,45145.2,4840.3,"I apologize for the inconvenience. Currently, we only have 72 sheets of A4 paper in stock. However, the other items in your order (200 sheets of colorful cardstock and 100 paper napkins) are available in the requested quantities. Would you like to proceed with the order adjusting the quantity of A4 paper or revise your order?"
+10,2025-04-08,45145.2,4840.3,"I apologize for the inconvenience, but we currently only have 287 units of glossy paper in stock, while you need 500 units. However, we do have the 300 sheets of sturdy cardstock that you requested. Could you adjust your requirements based on our available stocks?"
+11,2025-04-08,45145.2,4840.3,"I apologize for the inconvenience. Currently, we only have 287 sheets of A3 glossy paper in stock, which is less than the 500 sheets you requested. We do have enough A4 matte paper for your order. Could you suggest how you would like to proceed? Would you like to adjust the quantity of your order, wait for the A3 glossy paper to be restocked, or possibly substitute it with a different type of paper? Please let us know how we can assist you further."
+14,2025-04-09,45145.2,4840.3,"I apologize for the inconvenience, our current stock levels are insufficient to fulfill your requested order. Here's the availability:
+
+- A4 paper: We have 72 units available (you requested 5000)
+- Poster paper: We have 699 units available (you requested 2000)
+- Cardstock: We have 495 units available (you requested 500)
+
+Would you like to adjust your order to match our available stock or prefer to wait until we restock these items? We appreciate your understanding and patience."
+15,2025-04-12,45145.2,4840.3,"I'm sorry for the inconvenience, but we currently don't have sufficient stock to fulfill your request. Here's our current availability:
+
+- A4 white paper: 72 units (You requested 10,000 units)
+- A3 colored paper (assorted colors): 688 units (You requested 5,000 units)
+- cardboard for signage: 495 units (You requested 500 units)
+
+We can proceed with your order using the available stock, or we can wait for a restock if you prefer. Please note that we cannot guarantee the specified delivery date if you choose the restocking option. Would you like to adjust your order based on our current inventory level or wait for the restock?"
+16,2025-04-13,45145.2,4840.3,"I'm sorry but we currently only have 72 units of A4 printer paper in stock, which is not enough to fulfill your order of 500 sheets. However, we have enough stock for the other items. Would you like to proceed with the available A4 printer paper and the rest of your order, or would you prefer to wait until we restock the A4 printer paper? Your response will help us to proceed with the order process."
+17,2025-04-14,45145.2,4840.3,"I'm sorry, but we cannot fulfill your entire order at this time because of a shortage in our inventory. Here are the details:
+
+- A4 Paper: Only 72 units are available, but you need 1,000.
+- Table Napkins: Only 736 units are available, but you need 2,000.
+- Paper Cups: Only 698 units are available, but you need 1,000.
+
+However, we do have the following items in the quantities you requested:
+- Colored Paper: 500 units
+- Paper Plates: 500 units
+
+Would you like to adjust the quantities of the items we have too few of, or maybe place the order for the items we have in stock? Please let us know how you would like to proceed."
+18,2025-04-14,45145.2,4840.3,"I'm sorry, but for your requested order, we only have 495 units of cardstock and 72 units of A4 paper currently in stock. However, we initiated an automatic reorder of A4 paper and they will arrive soon.  
+
+Please let me know if you'd like to adjust your order or if you have other requests."
+19,2025-04-15,45145.2,4840.3,"Dear Customer, 
+
+I regret to inform you that at present, we lack the sufficient quantity to fulfill your order. Here's the availability of the items you requested:
+
+- A4 glossy paper: We have 287 units available out of the 2000 units requested.
+- A3 matte paper: We have 698 units available out of the 1500 units requested.
+- Cardstock in assorted colors: We have 495 units available out of the 1000 units requested.
+
+Please let us know if you would like to revise your order based on our current stock. I apologize for any inconvenience this may have caused.
+
+Thank you for your understanding."
+20,2025-04-17,45145.2,4840.3,"Thank you for your quick response. The type of paper for each item can greatly affect the final product and its suitability for your needs. Could you please provide more details about the kind of paper you would like for the flyers, posters, and tickets? This could include features like paper quality (e.g., A4 glossy paper, heavy cardstock, colored paper, matte paper), as well as color preferences."
