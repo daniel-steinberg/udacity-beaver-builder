@@ -1,0 +1,52 @@
+graph TB
+    Start([Customer Request<br/>Text Input]) --> Coordinator[Coordinator Agent<br/>Orchestrator & Request Router]
+    
+    Coordinator --> |Analyze Request Type| Decision{Request Type?}
+    
+    Decision --> |Inventory Query| InvAgent[Inventory Agent<br/>Stock Management & Reordering]
+    Decision --> |Quote Request| QuoteAgent[Quoting Agent<br/>Quote Generation]
+    Decision --> |Order Placement| SalesAgent[Sales Agent<br/>Order Processing]
+    
+    %% Inventory Agent Tools
+    InvAgent --> T1[check_inventory<br/>Action Tool<br/>Uses: get_stock_level, get_all_inventory, get_min_stock_level]
+    InvAgent --> T2[reorder_stock<br/>Action Tool<br/>Uses: get_cash_balance, create_transaction]
+    
+    T1 --> InvResponse[Inventory Response]
+    T2 --> InvResponse
+    InvResponse --> Coordinator
+    
+    %% Quoting Agent Tools
+    QuoteAgent --> T3[search_quotes<br/>Action Tool<br/>Uses: search_quote_history]
+    QuoteAgent --> T4[check_availability<br/>Action Tool<br/>Uses: get_stock_level]
+    QuoteAgent --> T5[calculate_quote<br/>Action Tool<br/>Uses: calculate_price, apply_bulk_discount]
+    
+    T3 --> QuoteResponse[Quote Response]
+    T4 --> QuoteResponse
+    T5 --> QuoteResponse
+    QuoteResponse --> Coordinator
+    
+    %% Sales Agent Tools
+    SalesAgent --> T6[validate_order<br/>Action Tool<br/>Uses: get_stock_level]
+    SalesAgent --> T7[process_order<br/>Action Tool<br/>Uses: get_supplier_delivery_date, create_transaction]
+    
+    T6 --> SalesResponse[Sales Response]
+    T7 --> SalesResponse
+    SalesResponse --> Coordinator
+    
+    %% Coordinator Tools
+    Coordinator --> T8[generate_report<br/>Action Tool<br/>Uses: generate_financial_report]
+    T8 --> Coordinator
+    
+    %% Final Output
+    Coordinator --> End([Final Response<br/>Text Output to Customer])
+    
+    %% Styling
+    classDef agent fill:#4A90E2,stroke:#2E5C8A,stroke-width:3px,color:#fff
+    classDef tool fill:#7ED321,stroke:#5A9A1A,stroke-width:2px,color:#000
+    classDef decision fill:#BD10E0,stroke:#8B0DA8,stroke-width:2px,color:#fff
+    classDef response fill:#50E3C2,stroke:#3AB89A,stroke-width:2px,color:#000
+    
+    class Coordinator,InvAgent,QuoteAgent,SalesAgent agent
+    class T1,T2,T3,T4,T5,T6,T7,T8 tool
+    class Decision decision
+    class InvResponse,QuoteResponse,SalesResponse response
